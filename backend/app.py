@@ -7171,6 +7171,14 @@ def api_list_orders():
     if status == "open":
         where.append("o.status = ANY(%s)")
         params.append(list(ORDER_OPEN_STATUSES))
+    elif status == "waiting":
+        # Not received yet (the "Nhận hàng" screen's "Chờ nhận" tab); short-received orders are listed as "partial".
+        where.append("o.status = ANY(%s)")
+        params.append(["submitted", "approved", "ordered"])
+    elif status == "received":
+        # Fully received or closed short in the last 7 days.
+        where.append("o.status IN ('delivered', 'closed_short') AND o.received_at >= %s")
+        params.append((datetime.now(tz=VN_TZ) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S"))
     elif status in ("submitted", "approved", "ordered", "partial", "closed_short", "delivered", "cancelled"):
         where.append("o.status = %s")
         params.append(status)
@@ -7178,7 +7186,9 @@ def api_list_orders():
     if date:
         where.append("o.order_date = %s")
         params.append(date)
-    sql = _ORDER_SELECT + ("WHERE " + " AND ".join(where) + " " if where else "") + "ORDER BY o.order_date DESC, o.id DESC LIMIT 100"
+    # Orders still waiting for goods list the longest-waiting first; everything else newest first.
+    order_by = "o.order_date ASC, o.id ASC" if status in ("waiting", "partial") else "o.order_date DESC, o.id DESC"
+    sql = _ORDER_SELECT + ("WHERE " + " AND ".join(where) + " " if where else "") + "ORDER BY " + order_by + " LIMIT 100"
     with get_db().cursor() as cur:
         cur.execute(sql, params)
         rows = cur.fetchall()
@@ -8146,7 +8156,8 @@ def api_ops_summary():
                     [list(ORDER_OPEN_STATUSES)] + scope_params)
         counts = {r["status"]: r["c"] for r in cur.fetchall()}
         out["orders"] = {"pendingApproval": counts.get("submitted", 0) if viewer["can_manage"] else 0,
-                         "awaitingReceipt": sum(counts.get(s, 0) for s in ORDER_OPEN_STATUSES)}
+                         "awaitingReceipt": sum(counts.get(s, 0) for s in ORDER_OPEN_STATUSES),
+                         "short": counts.get("partial", 0)}
         if viewer["can_manage"]:
             sql = ("SELECT COUNT(*) AS c FROM stores s WHERE NOT (COALESCE(s.status,'') ILIKE '%%đóng%%' OR COALESCE(s.status,'') ILIKE '%%ngừng%%') "
                    "AND NOT EXISTS (SELECT 1 FROM fund_reports f WHERE UPPER(f.store_code) = UPPER(s.store_code) AND f.report_date = %s)")
