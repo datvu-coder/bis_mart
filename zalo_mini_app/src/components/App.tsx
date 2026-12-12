@@ -11,6 +11,7 @@ import FundPage from "../pages/fund";
 import FundFormPage from "../pages/fund-form";
 import FundDetailPage from "../pages/fund-detail";
 import OrdersPage from "../pages/orders";
+import ReceivingPage from "../pages/receiving";
 import OrderFormPage from "../pages/order-form";
 import OrderDetailPage from "../pages/order-detail";
 import BoardPage from "../pages/board";
@@ -37,6 +38,7 @@ function Routes() {
         <Route path="/fund/new" element={<FundFormPage />} />
         <Route path="/fund/:id" element={<FundDetailPage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/receiving" element={<ReceivingPage />} />
         <Route path="/orders/new" element={<OrderFormPage />} />
         <Route path="/orders/:id" element={<OrderDetailPage />} />
         <Route path="/orders/:id/edit" element={<OrderFormPage />} />

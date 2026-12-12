@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Page, useSnackbar } from "zmp-ui";
 import { api } from "../api";
 import Icon from "../components/Icon";
@@ -15,6 +15,8 @@ export default function OrderDetailPage() {
   const { id } = useParams();
   const orderId = Number(id);
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const autoReceive = React.useRef(false);
   const { openSnackbar } = useSnackbar();
   const [o, setO] = useState<OrderDetail | null>(null);
   const [error, setError] = useState("");
@@ -52,6 +54,14 @@ export default function OrderDetailPage() {
     setPhotos([]);
     setReceiving(true);
   };
+
+  // Coming from the Nhận hàng list ("?receive=1"): open the receiving sheet straight away, once.
+  useEffect(() => {
+    if (o && o.canReceive && params.get("receive") && !autoReceive.current) {
+      autoReceive.current = true;
+      openReceive();
+    }
+  }, [o]);
 
   const submitReceive = () =>
     act(async () => {

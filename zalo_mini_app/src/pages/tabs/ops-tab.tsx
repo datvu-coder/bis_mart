@@ -24,12 +24,17 @@ export default function OpsTab({ active }: { active: boolean }) {
 
   const fund = ops?.fund;
   const fundHint = !fund ? "Đang tải..." : fund.reportedToday ? `Hôm nay: ${FUND_STATUS_LABEL[fund.status || "submitted"]}` : "Hôm nay chưa báo cáo";
+  const waiting = ops ? Math.max(0, ops.orders.awaitingReceipt - (ops.orders.short || 0)) : 0;
+  const receiveHint = !ops ? "Đang tải..."
+    : ops.orders.awaitingReceipt === 0 ? "Không có đơn chờ hàng"
+    : `${waiting} đơn chờ hàng về${ops.orders.short ? ` · ${ops.orders.short} nhận thiếu` : ""}`;
   const tiles: Tile[] = [
     { key: "fund", icon: "wallet", title: "Quỹ cuối ngày", hint: fundHint, tone: fund && !fund.reportedToday ? "warn" : "ok", to: "/fund",
       badge: ops?.canManage ? (fund?.pendingReview || 0) : 0 },
-    { key: "orders", icon: "cart", title: "Đặt hàng", hint: "Tạo đơn, sao chép đơn gần nhất", to: "/orders",
+    { key: "orders", icon: "cart", title: "Đặt hàng",
+      hint: ops?.canManage && ops.orders.pendingApproval > 0 ? `${ops.orders.pendingApproval} đơn chờ duyệt` : "Tạo đơn, theo dõi duyệt và đặt NCC", to: "/orders",
       badge: ops?.canManage ? ops.orders.pendingApproval : 0 },
-    { key: "receive", icon: "box", title: "Nhận hàng", hint: ops ? `${ops.orders.awaitingReceipt} đơn đang chờ hàng về` : "Đang tải...", to: "/orders?open=1",
+    { key: "receive", icon: "box", title: "Nhận hàng", hint: receiveHint, to: "/receiving",
       badge: ops?.orders.awaitingReceipt || 0 },
     { key: "board", icon: "megaphone", title: "Bảng tin", hint: "Thông báo có xác nhận đã đọc", to: "/board", badge: ops?.board.unread || 0 },
     ...(ops?.canManage ? [{ key: "kpi", icon: "chart" as IconName, title: "KPI cửa hàng", hint: "Doanh số so với chỉ tiêu tháng", to: "/kpi" }] : []),

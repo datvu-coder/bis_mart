@@ -289,7 +289,7 @@ export interface OpsSummary {
   isAdmin?: boolean;
   storeCode: string;
   fund: { reportedToday: boolean; status: FundStatus | null; missingCount?: number; pendingReview?: number };
-  orders: { pendingApproval: number; awaitingReceipt: number };
+  orders: { pendingApproval: number; awaitingReceipt: number; short: number };
   board: { unread: number };
 }
 
